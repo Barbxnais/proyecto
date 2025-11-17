@@ -84,6 +84,16 @@
     </div>
   </div>
 
+  <div class="col-md-6 col-lg-4">
+    <div class="card action-card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Registro de Madres</h5>
+        <p class="card-text text-muted">Listado completo de madres registradas en el sistema obstétrico.</p>
+        <a href="{% url 'registros:lista_madres' %}" class="btn btn-outline-primary">Consultar</a>
+      </div>
+    </div>
+  </div>
+
   {% if request.user.perfil.rol == 'administrador' %}
   <div class="col-md-6 col-lg-4">
     <div class="card action-card h-100 shadow-sm border-primary-subtle">

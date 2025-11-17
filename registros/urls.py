@@ -6,7 +6,9 @@ app_name = 'registros'
 
 urlpatterns = [
     path('registro/', views.registro_parto, name='registro_parto'),
+    path('registro/madre/<int:madre_id>/', views.registro_parto, name='registro_parto_madre'),
     path('lista/', views.lista_partos, name='lista_partos'),
+    path('madres/', views.lista_madres, name='lista_madres'),
     path('export/', views.exportar_partos, name='exportar_partos'),
     path('api/madre/', views.madre_lookup, name='madre_lookup'),
     path('api/madre_create/', views.madre_create, name='madre_create'),

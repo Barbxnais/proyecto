@@ -1,8 +1,8 @@
-/* Paleta “azul doctor” */
+/* Paleta actualizada - usando variables del archivo principal */
 :root{
-  --clinic-bg: #f4f8ff;
-  --clinic-primary: #1e6fd9;   /* azul médico */
-  --clinic-primary-100: #e7f0ff;
+  --clinic-bg: #F8F9FA;
+  --clinic-primary: #5B8FA3;   /* Azul suave y confiable */
+  --clinic-primary-100: #E8F0F3;
 }
 
 .bg-primary { background-color: var(--clinic-primary) !important; }
@@ -14,7 +14,7 @@
 
 /* Tarjetas de acciones */
 .action-card{ border-radius: 1rem; }
-.action-card .card-title{ color:#0f3f89; }
+.action-card .card-title{ color: var(--primary-dark); }
 
 /* Avatar simple */
 .avatar-circle{

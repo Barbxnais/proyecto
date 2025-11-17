@@ -3,6 +3,79 @@ from django import forms
 from django.core.validators import RegexValidator
 from .models import Madre, Parto, RecienNacido
 
+class MadreFormSimple(forms.ModelForm):
+    """Formulario simplificado para crear madres desde la lista"""
+    rut = forms.CharField(
+        max_length=12,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': '12345678-9 (sin puntos)',
+            'pattern': r'^\d{7,8}-[\dkK]$'
+        }),
+        help_text='12.345.678-9'
+    )
+    
+    fecha_nacimiento = forms.DateField(
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'dd-mm-aaaa',
+            'pattern': r'^\d{2}-\d{2}-\d{4}$'
+        }),
+        input_formats=['%d-%m-%Y'],
+        help_text='dd-mm-aaaa'
+    )
+    
+    telefono = forms.CharField(
+        max_length=15,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': '+569XXXXXXXX',
+            'pattern': r'^\+569\d{8}$'
+        }),
+        help_text='+56912345678)'
+    )
+    
+    def clean_rut(self):
+        from .utils import normalize_rut, format_rut, validate_rut
+        import re
+        raw = self.cleaned_data.get('rut', '').strip()
+        
+        # Aceptar formato sin puntos: 12345678-9
+        if re.match(r'^\d{7,8}-[\dkK]$', raw):
+            clean = raw.replace('-', '').upper()
+            if validate_rut(clean):
+                # Formatear a formato estándar con puntos
+                formatted = format_rut(clean)
+                # Verificar si ya existe
+                if Madre.objects.filter(rut=formatted).exists():
+                    raise forms.ValidationError('Ya existe una madre con ese RUT.')
+                return formatted
+            else:
+                raise forms.ValidationError('El dígito verificador no es válido.')
+        
+        raise forms.ValidationError('El formato del RUT debe ser 12345678-9 (sin puntos, solo guion)')
+    
+    def clean_telefono(self):
+        import re
+        telefono = self.cleaned_data.get('telefono', '').strip()
+        if telefono:
+            # Validar formato +569XXXXXXXX
+            if not re.match(r'^\+569\d{8}$', telefono):
+                raise forms.ValidationError('El formato del teléfono debe ser +569XXXXXXXX (ej: +56912345678)')
+        return telefono
+    
+    class Meta:
+        model = Madre
+        fields = ['rut', 'nombres', 'apellidos', 'fecha_nacimiento', 
+                 'estado_civil', 'direccion', 'telefono', 'prevision']
+        widgets = {
+            'nombres': forms.TextInput(attrs={'class': 'form-control'}),
+            'apellidos': forms.TextInput(attrs={'class': 'form-control'}),
+            'estado_civil': forms.Select(attrs={'class': 'form-select'}),
+            'direccion': forms.TextInput(attrs={'class': 'form-control'}),
+            'prevision': forms.Select(attrs={'class': 'form-select'}),
+        }
+
 class MadreForm(forms.ModelForm):
     # Accept both formatted and unformatted RUT input (dots/dash optional);
     # final formatting is applied in clean_rut().
@@ -14,7 +87,7 @@ class MadreForm(forms.ModelForm):
         validators=[rut_validator],
         widget=forms.TextInput(attrs={
             'class': 'form-control', 
-            'placeholder': 'Formato: XX.XXX.XXX-X (Ej: 12.345.678-9)',
+            'placeholder': '12345678-9',
             'pattern': r'^\d{1,2}\.\d{3}\.\d{3}-[\dkK]$'
         })
     )

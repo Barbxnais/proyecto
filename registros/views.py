@@ -15,7 +15,15 @@ from django.views.decorators.http import require_POST
 from django.forms.models import model_to_dict
 
 @login_required
-def registro_parto(request):
+def registro_parto(request, madre_id=None):
+    # Si se pasa un madre_id, obtener la madre y prellenar el formulario
+    madre_prellenada = None
+    if madre_id:
+        try:
+            madre_prellenada = get_object_or_404(Madre, id=madre_id)
+        except:
+            pass
+    
     if request.method == 'POST':
         allow_old = bool(request.POST.get('allow_historico'))
         
@@ -45,14 +53,22 @@ def registro_parto(request):
             import logging
             logging.getLogger(__name__).debug('Parto form invalid. POST keys=%s errors=%s', list(request.POST.keys()), err_summary)
     else:
-        form = PartoCompletoForm(prefixes=('madre','parto','recien'))
+        # Si hay una madre prellenada, inicializar el formulario con sus datos
+        if madre_prellenada:
+            # Crear el formulario con los datos iniciales de la madre
+            form = PartoCompletoForm(prefixes=('madre','parto','recien'))
+            # Prellenar el formulario de madre con los datos existentes
+            form.madre_form = MadreForm(instance=madre_prellenada, prefix='madre')
+        else:
+            form = PartoCompletoForm(prefixes=('madre','parto','recien'))
         
         madre_create_form = MadreForm()
     
     return render(request, 'registros/registro_parto.html', {
         'form': form,
         'madre_create_form': madre_create_form if 'madre_create_form' in locals() else None,
-        'titulo': 'Nuevo Registro de Parto'
+        'titulo': 'Nuevo Registro de Parto',
+        'madre_prellenada': madre_prellenada
     })
 
 @login_required
@@ -75,6 +91,62 @@ def lista_partos(request):
         'partos': partos_paginados,
         'query': query,
         'titulo': 'Lista de Partos'
+    })
+
+@login_required
+def lista_madres(request):
+    query = request.GET.get('q', '')
+    madres = Madre.objects.select_related('created_by').order_by('-created_at')
+    
+    if query:
+        madres = madres.filter(
+            Q(rut__icontains=query) |
+            Q(nombres__icontains=query) |
+            Q(apellidos__icontains=query)
+        )
+    
+    paginator = Paginator(madres, 15)
+    page = request.GET.get('page')
+    madres_paginadas = paginator.get_page(page)
+    
+    # Manejar creación de nueva madre
+    if request.method == 'POST':
+        form = MadreForm(request.POST)
+        if form.is_valid():
+            try:
+                madre = form.save(commit=False)
+                madre.created_by = request.user
+                madre.save()
+                logger = logging.getLogger(__name__)
+                logger.info(
+                    'Madre creada por %s: RUT=%s, Nombre=%s %s',
+                    request.user.username,
+                    madre.rut,
+                    madre.nombres,
+                    madre.apellidos
+                )
+                messages.success(request, f'Madre creada exitosamente - RUT: {madre.rut}, Nombre: {madre.nombres} {madre.apellidos}')
+                return redirect('registros:lista_madres')
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error('Error al crear madre: %s', str(e))
+                messages.error(request, f'Error al crear la madre: {str(e)}')
+        else:
+            # Si hay errores, los pasamos al contexto
+            return render(request, 'registros/lista_madres.html', {
+                'madres': madres_paginadas,
+                'query': query,
+                'titulo': 'Lista de Madres',
+                'form': form
+            })
+    else:
+        form = MadreForm()
+    
+    return render(request, 'registros/lista_madres.html', {
+        'madres': madres_paginadas,
+        'query': query,
+        'titulo': 'Lista de Madres',
+        'form': form
     })
 
 @login_required
